@@ -1,5 +1,17 @@
-// 1. Import library PWA di paling atas
 import withPWAInit from 'next-pwa';
+
+const rawTunnelUrl =
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://librarian-accessible-achieve-way.trycloudflare.com';
+
+const apiUrl = rawTunnelUrl.trim().replace(/\/+$/, '');
+const apiHostname = (() => {
+  try {
+    return new URL(apiUrl).hostname;
+  } catch {
+    return 'librarian-accessible-achieve-way.trycloudflare.com';
+  }
+})();
 
 const withPWA = withPWAInit({
   dest: 'public',
@@ -12,21 +24,22 @@ const withPWA = withPWAInit({
 const nextConfig = {
   reactStrictMode: true,
 
-  // Menambahkan URL Cloudflare Tunnel sebagai environment variable
+  // Tambahkan package internal monorepo jika diperlukan, contoh: ['ui']
+  transpilePackages: [],
+
   env: {
-    NEXT_PUBLIC_API_URL: ' https://librarian-accessible-achieve-way.trycloudflare.com',
+    NEXT_PUBLIC_API_URL: apiUrl,
   },
 
-  // Memperingankan izin akses gambar jika URL Cloudflare digunakan untuk media/assets
   images: {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'librarian-accessible-achieve-way.trycloudflare.com',
+        hostname: apiHostname,
+        pathname: '/**',
       },
     ],
   },
 };
 
-// 2. Export config yang sudah terintegrasi PWA
 export default withPWA(nextConfig);
