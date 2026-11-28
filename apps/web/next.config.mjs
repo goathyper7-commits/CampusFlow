@@ -14,7 +14,7 @@ const nextConfig = {
 
   // Menambahkan URL Cloudflare Tunnel sebagai environment variable
   env: {
-    NEXT_PUBLIC_API_URL: 'https://consolidation-unfortunately-benefit-magazine.trycloudflare.com',
+    NEXT_PUBLIC_API_URL: ' https://librarian-accessible-achieve-way.trycloudflare.com',
   },
 
   // Memperingankan izin akses gambar jika URL Cloudflare digunakan untuk media/assets
@@ -22,7 +22,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'consolidation-unfortunately-benefit-magazine.trycloudflare.com',
+        hostname: 'librarian-accessible-achieve-way.trycloudflare.com',
       },
     ],
   },
