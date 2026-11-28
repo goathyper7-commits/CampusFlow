@@ -1,45 +1,48 @@
-import withPWAInit from 'next-pwa';
+import nextPWA from 'next-pwa';
 
-const rawTunnelUrl =
-  process.env.NEXT_PUBLIC_API_URL ||
-  'https://librarian-accessible-achieve-way.trycloudflare.com';
-
-const apiUrl = rawTunnelUrl.trim().replace(/\/+$/, '');
-const apiHostname = (() => {
-  try {
-    return new URL(apiUrl).hostname;
-  } catch {
-    return 'librarian-accessible-achieve-way.trycloudflare.com';
-  }
-})();
-
-const withPWA = withPWAInit({
-  dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
-  register: true,
-  skipWaiting: true,
-});
+// Alamat tunnel/API dari Environment Variable Vercel (tanpa "/" di akhir)
+const EXPRESS_PROXY_URL = (process.env.EXPRESS_PROXY_URL || '').replace(/\/+$/, '');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  transpilePackages: ['@campusflow/shared-types'],
   reactStrictMode: true,
-
-  // Tambahkan package internal monorepo jika diperlukan, contoh: ['ui']
-  transpilePackages: [],
-
-  env: {
-    NEXT_PUBLIC_API_URL: apiUrl,
-  },
-
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: apiHostname,
-        pathname: '/**',
-      },
-    ],
+  async rewrites() {
+    if (!EXPRESS_PROXY_URL) return [];
+    return [
+      { source: '/api/:path*', destination: `${EXPRESS_PROXY_URL}/api/:path*` },
+    ];
   },
 };
+
+const withPWA = nextPWA({
+  dest: 'public',
+  register: false, // registrasi manual di layout (App Router)
+  skipWaiting: true,
+  disable: process.env.NODE_ENV === 'development',
+  runtimeCaching: [
+    {
+      // Navigasi antar halaman: pakai jaringan, fallback ke cache saat offline
+      urlPattern: ({ request }) => request.mode === 'navigate',
+      handler: 'NetworkFirst',
+      options: {
+        cacheName: 'campusflow-pages',
+        networkTimeoutSeconds: 5,
+        expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 7 },
+      },
+    },
+    {
+      // Respons GET API: cache sukses (NetworkFirst) untuk mode offline
+      urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+      handler: 'NetworkFirst',
+      options: {
+        cacheName: 'campusflow-api',
+        networkTimeoutSeconds: 5,
+        expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+  ],
+});
 
 export default withPWA(nextConfig);
